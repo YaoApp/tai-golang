@@ -127,7 +127,7 @@ Displays SDK server information and provides token generation.
 
 ### Nodes (`/nodes`)
 
-Shows registered Tai nodes with real-time WebSocket updates.
+Shows registered Tai nodes with real-time WebSocket updates, including the primary network address.
 
 - Each card shows: Node ID, tai_id, registration time
 - New registrations appear automatically via Server-Sent Events

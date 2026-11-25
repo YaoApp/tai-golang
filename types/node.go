@@ -18,7 +18,20 @@ type Node struct {
 	CPUCores          uint32
 	MemoryMB          uint64
 	DiskFreeMB        uint64
+	Networks          []NodeNetwork
 	Online            bool
+}
+
+// NodeNetwork is one network address reported by a node at registration.
+// It mirrors the ComputerNetwork contract.
+type NodeNetwork struct {
+	ID           string `json:"id,omitempty"`
+	Name         string `json:"name,omitempty"`
+	Kind         string `json:"kind"`   // lan | public | vpn | loopback | other
+	Family       string `json:"family"` // ipv4 | ipv6
+	Address      string `json:"address"`
+	PrefixLength uint32 `json:"prefix_length,omitempty"`
+	Primary      bool   `json:"primary,omitempty"`
 }
 
 // NodeRuntime describes a container runtime available on a node.

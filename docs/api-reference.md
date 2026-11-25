@@ -271,7 +271,7 @@ userToken, identity, _ := provider.IssueUserToken("node-1",
 | Type | Documentation |
 | --- | --- |
 | `ServerConfig`, `Server` | This page |
-| `Node`, `NodeRuntime`, `RemoteNode` | [Node API](nodes.md) |
+| `Node`, `NodeRuntime`, `NodeNetwork`, `RemoteNode` | [Node API](nodes.md) |
 | `SessionRequest`, `SessionOpenRequest`, `ResumeSessionRequest` | [Session](session.md) |
 | `UserMessage`, `QueueAction`, `PermissionResponse`, `ElicitationResponse` | [Session](session.md) |
 | `Event`, `SessionMsg` | [ACP Events](events.md) |

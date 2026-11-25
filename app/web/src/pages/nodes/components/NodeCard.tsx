@@ -13,6 +13,7 @@ interface Props {
  */
 export default function NodeCard({ node, active }: Props) {
   const platform = [node.os, node.arch].filter(Boolean).join('/');
+  const primaryNetwork = node.networks?.find((nw) => nw.primary) ?? node.networks?.[0];
 
   return (
     <div className={`node-card${active ? ' node-card--active' : ''}`}>
@@ -28,6 +29,16 @@ export default function NodeCard({ node, active }: Props) {
           <>
             <dt>platform</dt>
             <dd className="mono">{platform}</dd>
+          </>
+        )}
+        {primaryNetwork && (
+          <>
+            <dt>network</dt>
+            <dd className="mono">
+              {primaryNetwork.address}
+              {primaryNetwork.prefix_length ? `/${primaryNetwork.prefix_length}` : ''}
+              {primaryNetwork.kind ? ` · ${primaryNetwork.kind}` : ''}
+            </dd>
           </>
         )}
         <dt>registered</dt>

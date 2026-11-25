@@ -27,6 +27,7 @@ type Node struct {
     CPUCores          uint32
     MemoryMB          uint64
     DiskFreeMB        uint64
+    Networks          []NodeNetwork
     Online            bool
 }
 ```
@@ -40,7 +41,25 @@ type Node struct {
 | `ContainerRuntimes` | Docker/Podman/containerd runtimes available on the node |
 | `OS` / `Arch` | Platform |
 | `CPUCores` / `MemoryMB` / `DiskFreeMB` | Hardware snapshot at registration |
+| `Networks` | Network addresses reported at registration |
 | `Online` | True while the node is registered |
+
+### NodeNetwork
+
+```go
+type NodeNetwork struct {
+    ID           string
+    Name         string
+    Kind         string // lan | public | vpn | loopback | other
+    Family       string // ipv4 | ipv6
+    Address      string
+    PrefixLength uint32
+    Primary      bool
+}
+```
+
+`Networks` is refreshed on every registration/reconnect. An empty slice means
+the node could not collect interfaces; no placeholder addresses are invented.
 
 ### NodeRuntime
 

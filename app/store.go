@@ -12,13 +12,14 @@ import (
 
 // NodeInfo is a snapshot of a registered node for the API.
 type NodeInfo struct {
-	ID           string    `json:"id"`
-	TaiID        string    `json:"taiId"`
-	Version      string    `json:"version,omitempty"`
-	OS           string    `json:"os,omitempty"`
-	Arch         string    `json:"arch,omitempty"`
-	Capabilities []string  `json:"capabilities,omitempty"`
-	RegisteredAt time.Time `json:"registeredAt"`
+	ID           string              `json:"id"`
+	TaiID        string              `json:"taiId"`
+	Version      string              `json:"version,omitempty"`
+	OS           string              `json:"os,omitempty"`
+	Arch         string              `json:"arch,omitempty"`
+	Capabilities []string            `json:"capabilities,omitempty"`
+	Networks     []types.NodeNetwork `json:"networks,omitempty"`
+	RegisteredAt time.Time           `json:"registeredAt"`
 }
 
 // SessionInfo tracks an active session for the API.
@@ -172,6 +173,7 @@ func (s *Store) AddNode(n types.RemoteNode) {
 		OS:           info.OS,
 		Arch:         info.Arch,
 		Capabilities: info.Capabilities,
+		Networks:     info.Networks,
 		RegisteredAt: time.Now(),
 	}
 	s.mu.Unlock()

@@ -285,10 +285,23 @@ func TestReplaceSessionRefusedAfterDelete(t *testing.T) {
 // The embedded interface panics on unused methods; the store only calls Info.
 type fakeNode struct {
 	types.RemoteNode
-	id    string
-	taiID string
+	id       string
+	taiID    string
+	networks []types.NodeNetwork
 }
 
 func (f fakeNode) Info() *types.Node {
-	return &types.Node{ID: f.id, TaiID: f.taiID}
+	return &types.Node{ID: f.id, TaiID: f.taiID, Networks: f.networks}
+}
+
+func TestStoreNodeNetworks(t *testing.T) {
+	s := NewStore()
+	s.AddNode(fakeNode{
+		id: "n-net", taiID: "t-net",
+		networks: []types.NodeNetwork{{ID: "en0", Name: "en0", Kind: "lan", Family: "ipv4", Address: "192.168.3.110", PrefixLength: 24, Primary: true}},
+	})
+	nodes := s.Nodes()
+	if len(nodes) != 1 || len(nodes[0].Networks) != 1 || nodes[0].Networks[0].Address != "192.168.3.110" || !nodes[0].Networks[0].Primary {
+		t.Fatalf("nodes=%+v", nodes)
+	}
 }

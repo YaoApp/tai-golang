@@ -47,6 +47,12 @@ func TestRegistryRegisterAndLookup(t *testing.T) {
 		},
 		Capabilities:      []string{"session", "container"},
 		ContainerRuntimes: []*pb.ContainerRuntime{{Name: "docker", Version: "27.1.0"}},
+		Networks: []*pb.Network{
+			{Id: "en0", Name: "en0", Kind: "lan", Family: "ipv4", Address: "192.168.3.110", PrefixLength: 24, Primary: true},
+			{Id: "tailscale0", Name: "tailscale0", Kind: "vpn", Family: "ipv4", Address: "100.64.0.2"},
+			nil,
+			{Id: "empty", Name: "empty", Kind: "other", Family: "ipv4"},
+		},
 	}
 
 	ack, err := reg.Register("node-1", pbReg, a)
@@ -63,6 +69,15 @@ func TestRegistryRegisterAndLookup(t *testing.T) {
 	node := reg.NodeByID("node-1")
 	if node == nil {
 		t.Fatal("NodeByID returned nil")
+	}
+	if len(node.Networks) != 2 {
+		t.Fatalf("networks=%+v", node.Networks)
+	}
+	if node.Networks[0].Address != "192.168.3.110" || !node.Networks[0].Primary || node.Networks[0].PrefixLength != 24 {
+		t.Fatalf("primary network=%+v", node.Networks[0])
+	}
+	if node.Networks[1].Kind != "vpn" {
+		t.Fatalf("vpn network=%+v", node.Networks[1])
 	}
 	if node.OS != "linux" {
 		t.Errorf("OS=%q, want linux", node.OS)

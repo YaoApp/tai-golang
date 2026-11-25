@@ -28,6 +28,16 @@ export interface AuthInfo {
   llmKeys?: Record<string, string>;
 }
 
+export interface NodeNetwork {
+  id?: string;
+  name?: string;
+  kind: 'lan' | 'public' | 'vpn' | 'loopback' | 'other';
+  family: 'ipv4' | 'ipv6';
+  address: string;
+  prefix_length?: number;
+  primary?: boolean;
+}
+
 export interface NodeInfo {
   id: string;
   taiId: string;
@@ -36,6 +46,7 @@ export interface NodeInfo {
   os?: string;
   arch?: string;
   capabilities?: string[];
+  networks?: NodeNetwork[];
   registeredAt: string;
 }
 

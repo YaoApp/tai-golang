@@ -57,6 +57,19 @@ message Register {
   Hardware hardware     = 3; // Hardware information
   repeated string capabilities = 4; // e.g. ["session","sandbox:native","realtime"]
   repeated ContainerRuntime container_runtimes = 5; // Available container runtimes
+  repeated Network networks = 6; // Network snapshot (ComputerNetwork contract)
+}
+
+// Network describes one local network address reported at registration.
+// Field names follow the ComputerNetwork contract; no hostname.
+message Network {
+  string id            = 1;
+  string name          = 2; // interface name
+  string kind          = 3; // "lan" | "public" | "vpn" | "loopback" | "other"
+  string family        = 4; // "ipv4" | "ipv6"
+  string address       = 5;
+  uint32 prefix_length = 6;
+  bool   primary       = 7;
 }
 
 // ContainerRuntime describes a container runtime available on the node.

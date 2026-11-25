@@ -87,6 +87,20 @@ func (r *Registry) Register(nodeID string, reg *pb.Register, auth types.AuthProv
 			Socket:  cr.Socket,
 		})
 	}
+	for _, nw := range reg.Networks {
+		if nw == nil || nw.Address == "" {
+			continue
+		}
+		node.Networks = append(node.Networks, types.NodeNetwork{
+			ID:           nw.Id,
+			Name:         nw.Name,
+			Kind:         nw.Kind,
+			Family:       nw.Family,
+			Address:      nw.Address,
+			PrefixLength: nw.PrefixLength,
+			Primary:      nw.Primary,
+		})
+	}
 
 	r.mu.Lock()
 	r.nodes[nodeID] = &managedNode{
