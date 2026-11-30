@@ -908,3 +908,28 @@ func TestBroadcastRemoteToolChanged(t *testing.T) {
 		t.Fatalf("msgs=%+v", mw.msgs)
 	}
 }
+
+func TestRemoteNodeDisconnect(t *testing.T) {
+	a := testAuth(t)
+	reg := testRegistry()
+	reg.Register("n-disc", &pb.Register{Hardware: &pb.Hardware{}}, a)
+	mw := &mockWriter{}
+	reg.BindStream("n-disc", mw)
+
+	rn := reg.RemoteNodeByID("n-disc")
+	if err := rn.Disconnect(context.Background(), "revoked"); err != nil {
+		t.Fatalf("Disconnect: %v", err)
+	}
+	if len(mw.msgs) != 1 || mw.msgs[0].Kind != "disconnect" {
+		t.Fatalf("msgs=%d", len(mw.msgs))
+	}
+	var msg pb.Disconnect
+	if err := proto.Unmarshal(mw.msgs[0].Data, &msg); err != nil || msg.Reason != "revoked" {
+		t.Fatalf("payload=%+v err=%v", &msg, err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := rn.Disconnect(ctx, "x"); err == nil {
+		t.Fatal("expected canceled context error")
+	}
+}

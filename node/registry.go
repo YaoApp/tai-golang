@@ -319,6 +319,20 @@ func (r *Registry) GoAway(nodeID string, reason string, reconnectAfter uint32) e
 	})
 }
 
+// Disconnect sends an explicit hard-disconnect request. The node closes its
+// transport, suppresses reconnect, and exits gracefully.
+func (r *Registry) Disconnect(nodeID, reason string) error {
+	data, err := marshalAny(&pb.Disconnect{Reason: reason})
+	if err != nil {
+		return err
+	}
+	return r.SendControl(nodeID, &pb.Payload{
+		Namespace: types.NamespaceControl,
+		Kind:      "disconnect",
+		Data:      data,
+	})
+}
+
 // GoAwayAll sends GoAway to all connected nodes.
 func (r *Registry) GoAwayAll(reason string, reconnectAfter uint32) {
 	r.mu.RLock()

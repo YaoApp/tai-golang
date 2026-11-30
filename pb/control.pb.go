@@ -734,6 +734,53 @@ func (x *GoAway) GetReconnectAfter() uint32 {
 	return 0
 }
 
+// Disconnect is an explicit hard-disconnect request. Tai closes its transport,
+// suppresses auto-reconnect, and exits gracefully; unlike go_away(0), it does
+// not carry an ambiguous reconnect interval.
+type Disconnect struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Reason        string                 `protobuf:"bytes,1,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Disconnect) Reset() {
+	*x = Disconnect{}
+	mi := &file_control_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Disconnect) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Disconnect) ProtoMessage() {}
+
+func (x *Disconnect) ProtoReflect() protoreflect.Message {
+	mi := &file_control_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Disconnect.ProtoReflect.Descriptor instead.
+func (*Disconnect) Descriptor() ([]byte, []int) {
+	return file_control_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *Disconnect) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
 // PoolAdjust dynamically resizes a connection pool.
 type PoolAdjust struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -745,7 +792,7 @@ type PoolAdjust struct {
 
 func (x *PoolAdjust) Reset() {
 	*x = PoolAdjust{}
-	mi := &file_control_proto_msgTypes[11]
+	mi := &file_control_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -757,7 +804,7 @@ func (x *PoolAdjust) String() string {
 func (*PoolAdjust) ProtoMessage() {}
 
 func (x *PoolAdjust) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[11]
+	mi := &file_control_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -770,7 +817,7 @@ func (x *PoolAdjust) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PoolAdjust.ProtoReflect.Descriptor instead.
 func (*PoolAdjust) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{11}
+	return file_control_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *PoolAdjust) GetPool() string {
@@ -801,7 +848,7 @@ type ToolFilePush struct {
 
 func (x *ToolFilePush) Reset() {
 	*x = ToolFilePush{}
-	mi := &file_control_proto_msgTypes[12]
+	mi := &file_control_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -813,7 +860,7 @@ func (x *ToolFilePush) String() string {
 func (*ToolFilePush) ProtoMessage() {}
 
 func (x *ToolFilePush) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[12]
+	mi := &file_control_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -826,7 +873,7 @@ func (x *ToolFilePush) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolFilePush.ProtoReflect.Descriptor instead.
 func (*ToolFilePush) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{12}
+	return file_control_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ToolFilePush) GetToolCallId() string {
@@ -874,7 +921,7 @@ type BlobPull struct {
 
 func (x *BlobPull) Reset() {
 	*x = BlobPull{}
-	mi := &file_control_proto_msgTypes[13]
+	mi := &file_control_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -886,7 +933,7 @@ func (x *BlobPull) String() string {
 func (*BlobPull) ProtoMessage() {}
 
 func (x *BlobPull) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[13]
+	mi := &file_control_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -899,7 +946,7 @@ func (x *BlobPull) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlobPull.ProtoReflect.Descriptor instead.
 func (*BlobPull) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{13}
+	return file_control_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *BlobPull) GetBlobHash() string {
@@ -922,7 +969,7 @@ type TransferRejected struct {
 
 func (x *TransferRejected) Reset() {
 	*x = TransferRejected{}
-	mi := &file_control_proto_msgTypes[14]
+	mi := &file_control_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -934,7 +981,7 @@ func (x *TransferRejected) String() string {
 func (*TransferRejected) ProtoMessage() {}
 
 func (x *TransferRejected) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[14]
+	mi := &file_control_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -947,7 +994,7 @@ func (x *TransferRejected) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransferRejected.ProtoReflect.Descriptor instead.
 func (*TransferRejected) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{14}
+	return file_control_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *TransferRejected) GetKind() string {
@@ -990,7 +1037,7 @@ type ToolFilePull struct {
 
 func (x *ToolFilePull) Reset() {
 	*x = ToolFilePull{}
-	mi := &file_control_proto_msgTypes[15]
+	mi := &file_control_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1002,7 +1049,7 @@ func (x *ToolFilePull) String() string {
 func (*ToolFilePull) ProtoMessage() {}
 
 func (x *ToolFilePull) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[15]
+	mi := &file_control_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1015,7 +1062,7 @@ func (x *ToolFilePull) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolFilePull.ProtoReflect.Descriptor instead.
 func (*ToolFilePull) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{15}
+	return file_control_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ToolFilePull) GetToolCallId() string {
@@ -1043,7 +1090,7 @@ type BlobPush struct {
 
 func (x *BlobPush) Reset() {
 	*x = BlobPush{}
-	mi := &file_control_proto_msgTypes[16]
+	mi := &file_control_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1055,7 +1102,7 @@ func (x *BlobPush) String() string {
 func (*BlobPush) ProtoMessage() {}
 
 func (x *BlobPush) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[16]
+	mi := &file_control_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1068,7 +1115,7 @@ func (x *BlobPush) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlobPush.ProtoReflect.Descriptor instead.
 func (*BlobPush) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{16}
+	return file_control_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *BlobPush) GetBlobHash() string {
@@ -1092,7 +1139,7 @@ type Hardware struct {
 
 func (x *Hardware) Reset() {
 	*x = Hardware{}
-	mi := &file_control_proto_msgTypes[17]
+	mi := &file_control_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1104,7 +1151,7 @@ func (x *Hardware) String() string {
 func (*Hardware) ProtoMessage() {}
 
 func (x *Hardware) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[17]
+	mi := &file_control_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1117,7 +1164,7 @@ func (x *Hardware) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Hardware.ProtoReflect.Descriptor instead.
 func (*Hardware) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{17}
+	return file_control_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *Hardware) GetOs() string {
@@ -1173,7 +1220,7 @@ type GPU struct {
 
 func (x *GPU) Reset() {
 	*x = GPU{}
-	mi := &file_control_proto_msgTypes[18]
+	mi := &file_control_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1185,7 +1232,7 @@ func (x *GPU) String() string {
 func (*GPU) ProtoMessage() {}
 
 func (x *GPU) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[18]
+	mi := &file_control_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1198,7 +1245,7 @@ func (x *GPU) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GPU.ProtoReflect.Descriptor instead.
 func (*GPU) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{18}
+	return file_control_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GPU) GetName() string {
@@ -1241,7 +1288,7 @@ type PoolConfig struct {
 
 func (x *PoolConfig) Reset() {
 	*x = PoolConfig{}
-	mi := &file_control_proto_msgTypes[19]
+	mi := &file_control_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1253,7 +1300,7 @@ func (x *PoolConfig) String() string {
 func (*PoolConfig) ProtoMessage() {}
 
 func (x *PoolConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[19]
+	mi := &file_control_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1266,7 +1313,7 @@ func (x *PoolConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PoolConfig.ProtoReflect.Descriptor instead.
 func (*PoolConfig) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{19}
+	return file_control_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *PoolConfig) GetLightMinConns() uint32 {
@@ -1343,7 +1390,7 @@ type ServerToolSync struct {
 
 func (x *ServerToolSync) Reset() {
 	*x = ServerToolSync{}
-	mi := &file_control_proto_msgTypes[20]
+	mi := &file_control_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1355,7 +1402,7 @@ func (x *ServerToolSync) String() string {
 func (*ServerToolSync) ProtoMessage() {}
 
 func (x *ServerToolSync) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[20]
+	mi := &file_control_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1368,7 +1415,7 @@ func (x *ServerToolSync) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerToolSync.ProtoReflect.Descriptor instead.
 func (*ServerToolSync) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{20}
+	return file_control_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ServerToolSync) GetTools() []*ServerTool {
@@ -1390,7 +1437,7 @@ type ServerTool struct {
 
 func (x *ServerTool) Reset() {
 	*x = ServerTool{}
-	mi := &file_control_proto_msgTypes[21]
+	mi := &file_control_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1402,7 +1449,7 @@ func (x *ServerTool) String() string {
 func (*ServerTool) ProtoMessage() {}
 
 func (x *ServerTool) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[21]
+	mi := &file_control_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1415,7 +1462,7 @@ func (x *ServerTool) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerTool.ProtoReflect.Descriptor instead.
 func (*ServerTool) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{21}
+	return file_control_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ServerTool) GetName() string {
@@ -1450,7 +1497,7 @@ type ACLSync struct {
 
 func (x *ACLSync) Reset() {
 	*x = ACLSync{}
-	mi := &file_control_proto_msgTypes[22]
+	mi := &file_control_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1462,7 +1509,7 @@ func (x *ACLSync) String() string {
 func (*ACLSync) ProtoMessage() {}
 
 func (x *ACLSync) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[22]
+	mi := &file_control_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1475,7 +1522,7 @@ func (x *ACLSync) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ACLSync.ProtoReflect.Descriptor instead.
 func (*ACLSync) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{22}
+	return file_control_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ACLSync) GetComputerUsers() []string {
@@ -1502,7 +1549,7 @@ type CertRotation struct {
 
 func (x *CertRotation) Reset() {
 	*x = CertRotation{}
-	mi := &file_control_proto_msgTypes[23]
+	mi := &file_control_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1514,7 +1561,7 @@ func (x *CertRotation) String() string {
 func (*CertRotation) ProtoMessage() {}
 
 func (x *CertRotation) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[23]
+	mi := &file_control_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1527,7 +1574,7 @@ func (x *CertRotation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertRotation.ProtoReflect.Descriptor instead.
 func (*CertRotation) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{23}
+	return file_control_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *CertRotation) GetCaCertificate() []byte {
@@ -1549,7 +1596,7 @@ type TokenRefresh struct {
 
 func (x *TokenRefresh) Reset() {
 	*x = TokenRefresh{}
-	mi := &file_control_proto_msgTypes[24]
+	mi := &file_control_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1561,7 +1608,7 @@ func (x *TokenRefresh) String() string {
 func (*TokenRefresh) ProtoMessage() {}
 
 func (x *TokenRefresh) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[24]
+	mi := &file_control_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1574,7 +1621,7 @@ func (x *TokenRefresh) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TokenRefresh.ProtoReflect.Descriptor instead.
 func (*TokenRefresh) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{24}
+	return file_control_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *TokenRefresh) GetSessionId() string {
@@ -1656,7 +1703,10 @@ const file_control_proto_rawDesc = "" +
 	"poolConfig\"I\n" +
 	"\x06GoAway\x12\x16\n" +
 	"\x06reason\x18\x01 \x01(\tR\x06reason\x12'\n" +
-	"\x0freconnect_after\x18\x02 \x01(\rR\x0ereconnectAfter\"A\n" +
+	"\x0freconnect_after\x18\x02 \x01(\rR\x0ereconnectAfter\"$\n" +
+	"\n" +
+	"Disconnect\x12\x16\n" +
+	"\x06reason\x18\x01 \x01(\tR\x06reason\"A\n" +
 	"\n" +
 	"PoolAdjust\x12\x12\n" +
 	"\x04pool\x18\x01 \x01(\tR\x04pool\x12\x1f\n" +
@@ -1740,7 +1790,7 @@ func file_control_proto_rawDescGZIP() []byte {
 	return file_control_proto_rawDescData
 }
 
-var file_control_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_control_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_control_proto_goTypes = []any{
 	(*Identity)(nil),         // 0: tai.Identity
 	(*Payload)(nil),          // 1: tai.Payload
@@ -1753,30 +1803,31 @@ var file_control_proto_goTypes = []any{
 	(*Ping)(nil),             // 8: tai.Ping
 	(*Pong)(nil),             // 9: tai.Pong
 	(*GoAway)(nil),           // 10: tai.GoAway
-	(*PoolAdjust)(nil),       // 11: tai.PoolAdjust
-	(*ToolFilePush)(nil),     // 12: tai.ToolFilePush
-	(*BlobPull)(nil),         // 13: tai.BlobPull
-	(*TransferRejected)(nil), // 14: tai.TransferRejected
-	(*ToolFilePull)(nil),     // 15: tai.ToolFilePull
-	(*BlobPush)(nil),         // 16: tai.BlobPush
-	(*Hardware)(nil),         // 17: tai.Hardware
-	(*GPU)(nil),              // 18: tai.GPU
-	(*PoolConfig)(nil),       // 19: tai.PoolConfig
-	(*ServerToolSync)(nil),   // 20: tai.ServerToolSync
-	(*ServerTool)(nil),       // 21: tai.ServerTool
-	(*ACLSync)(nil),          // 22: tai.ACLSync
-	(*CertRotation)(nil),     // 23: tai.CertRotation
-	(*TokenRefresh)(nil),     // 24: tai.TokenRefresh
+	(*Disconnect)(nil),       // 11: tai.Disconnect
+	(*PoolAdjust)(nil),       // 12: tai.PoolAdjust
+	(*ToolFilePush)(nil),     // 13: tai.ToolFilePush
+	(*BlobPull)(nil),         // 14: tai.BlobPull
+	(*TransferRejected)(nil), // 15: tai.TransferRejected
+	(*ToolFilePull)(nil),     // 16: tai.ToolFilePull
+	(*BlobPush)(nil),         // 17: tai.BlobPush
+	(*Hardware)(nil),         // 18: tai.Hardware
+	(*GPU)(nil),              // 19: tai.GPU
+	(*PoolConfig)(nil),       // 20: tai.PoolConfig
+	(*ServerToolSync)(nil),   // 21: tai.ServerToolSync
+	(*ServerTool)(nil),       // 22: tai.ServerTool
+	(*ACLSync)(nil),          // 23: tai.ACLSync
+	(*CertRotation)(nil),     // 24: tai.CertRotation
+	(*TokenRefresh)(nil),     // 25: tai.TokenRefresh
 }
 var file_control_proto_depIdxs = []int32{
 	0,  // 0: tai.Payload.identity:type_name -> tai.Identity
-	17, // 1: tai.Register.hardware:type_name -> tai.Hardware
+	18, // 1: tai.Register.hardware:type_name -> tai.Hardware
 	6,  // 2: tai.Register.container_runtimes:type_name -> tai.ContainerRuntime
 	5,  // 3: tai.Register.networks:type_name -> tai.Network
-	19, // 4: tai.RegisterAck.pool_config:type_name -> tai.PoolConfig
-	19, // 5: tai.Pong.pool_config:type_name -> tai.PoolConfig
-	18, // 6: tai.Hardware.gpus:type_name -> tai.GPU
-	21, // 7: tai.ServerToolSync.tools:type_name -> tai.ServerTool
+	20, // 4: tai.RegisterAck.pool_config:type_name -> tai.PoolConfig
+	20, // 5: tai.Pong.pool_config:type_name -> tai.PoolConfig
+	19, // 6: tai.Hardware.gpus:type_name -> tai.GPU
+	22, // 7: tai.ServerToolSync.tools:type_name -> tai.ServerTool
 	8,  // [8:8] is the sub-list for method output_type
 	8,  // [8:8] is the sub-list for method input_type
 	8,  // [8:8] is the sub-list for extension type_name
@@ -1795,7 +1846,7 @@ func file_control_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_control_proto_rawDesc), len(file_control_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   25,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

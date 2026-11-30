@@ -458,6 +458,15 @@ func (n *remoteNode) GoAway(reason string, reconnectAfter uint32) error {
 	return n.registry.GoAway(n.nodeID, reason, reconnectAfter)
 }
 
+// Disconnect asks the node to close its transport permanently and exit
+// gracefully. It is distinct from GoAway and does not use reconnect_after.
+func (n *remoteNode) Disconnect(ctx context.Context, reason string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return n.registry.Disconnect(n.nodeID, reason)
+}
+
 // ---------- Helpers ----------
 
 // sessionRequestToProto converts types.SessionRequest → pb.SessionRequest.

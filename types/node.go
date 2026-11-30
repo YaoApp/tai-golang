@@ -65,6 +65,7 @@ type RemoteNode interface {
 	// Control
 	SendControl(msg *ControlMsg) error
 	GoAway(reason string, reconnectAfter uint32) error
+	Disconnect(ctx context.Context, reason string) error
 }
 
 // NodeRegistry is the registration interface consumed by transport/.

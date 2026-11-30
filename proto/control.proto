@@ -104,6 +104,13 @@ message GoAway {
   uint32 reconnect_after = 2; // Seconds before Tai should reconnect
 }
 
+// Disconnect is an explicit hard-disconnect request. Tai closes its transport,
+// suppresses auto-reconnect, and exits gracefully; unlike go_away(0), it does
+// not carry an ambiguous reconnect interval.
+message Disconnect {
+  string reason = 1;
+}
+
 // PoolAdjust dynamically resizes a connection pool.
 message PoolAdjust {
   string pool        = 1; // "light" or "heavy"

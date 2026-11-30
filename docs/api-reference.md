@@ -93,7 +93,8 @@ all := node.List()
 | `OpenSession(ctx, req)` | Open a session |
 | `ResumeSession(ctx, req)` | Resume after transport loss |
 | `SendControl(msg)` | Send a control message |
-| `GoAway(reason, reconnectAfter)` | Ask node to reconnect |
+| `GoAway(reason, reconnectAfter)` | Ask node to reconnect after a delay |
+| `Disconnect(ctx, reason)` | Hard disconnect: close transport and exit; no reconnect |
 
 See [Node API](nodes.md).
 

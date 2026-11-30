@@ -91,6 +91,7 @@ type RemoteNode interface {
 
     SendControl(msg *ControlMsg) error
     GoAway(reason string, reconnectAfter uint32) error
+    Disconnect(ctx context.Context, reason string) error
 }
 ```
 
@@ -188,13 +189,25 @@ if err := rn.SendControl(&types.ControlMsg{
 }
 ```
 
-Ask a node to reconnect:
+Ask a node to reconnect after a delay:
 
 ```go
 if err := rn.GoAway("maintenance", 5); err != nil {
     log.Fatal(err)
 }
 ```
+
+Permanently disconnect a node:
+
+```go
+if err := rn.Disconnect(ctx, "token revoked"); err != nil {
+    log.Fatal(err)
+}
+```
+
+`Disconnect` is an explicit hard disconnect: the node closes its transport,
+suppresses reconnect, and exits gracefully. It is distinct from `GoAway` and
+does not use `reconnect_after`.
 
 All nodes:
 
@@ -244,7 +257,8 @@ node.OnDisconnect(func(nodeID string) {
 2. Registry stores `types.Node`, assigns `TaiID`, and returns `register_ack`.
 3. `OnRegister` runs; returning an error rejects the registration.
 4. Node may open workspaces and sessions through `RemoteNode`.
-5. Disconnect removes the node and calls `OnDisconnect`.
+5. Losing the Control stream removes the node and calls `OnDisconnect`.
+6. `RemoteNode.Disconnect` sends an explicit hard disconnect; the node closes its transport and exits.
 
 `RemoteNode` is a lightweight wrapper; do not cache it across reconnects. Cache
 the node ID and resolve it with `node.Get` when needed.
