@@ -188,11 +188,14 @@ Returns the workspace metadata, cached from the initial `Open` or `Create` call.
 func (ws) UpdateMeta(ctx context.Context, meta Meta) error
 ```
 
-Updates the workspace metadata on the Tai side and caches the new value locally.
+Updates the mutable workspace metadata on the Tai side and caches the new values
+locally. This is a partial update: empty `Name` / `Owner` fields leave the
+current value unchanged; the workspace ID, creation time, visibility, and ACL
+are preserved by the server.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `meta` | `Meta` | New metadata to set |
+| `meta` | `Meta` | Fields to update (`Name`, `Owner`) |
 
 **Wire:** `ws.update_meta` with `WSRequest{WorkspaceID, Meta}`.
 

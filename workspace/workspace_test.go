@@ -232,13 +232,13 @@ func TestWorkspaceUpdateMeta(t *testing.T) {
 		return nil, fmt.Errorf("unexpected: %s", kind)
 	})
 
-	ws := NewRemoteWorkspace(testNodeID, "ws_1", "main", types.Meta{Name: "proj"}, nil)
+	ws := NewRemoteWorkspace(testNodeID, "ws_1", "main", types.Meta{Name: "proj", Owner: "user-1"}, nil)
 	err := ws.UpdateMeta(context.Background(), types.Meta{Name: "updated"})
 	if err != nil {
 		t.Fatalf("UpdateMeta: %v", err)
 	}
-	if ws.Meta().Name != "updated" {
-		t.Errorf("Meta.Name = %q, want updated", ws.Meta().Name)
+	if ws.Meta().Name != "updated" || ws.Meta().Owner != "user-1" {
+		t.Errorf("Meta = %+v, want name=updated owner=user-1", ws.Meta())
 	}
 }
 
@@ -1476,3 +1476,26 @@ var _ fs.ReadDirFS = (*remoteWorkspace)(nil)
 var _ types.History = (*remoteHistory)(nil)
 var _ fs.File = (*remoteFile)(nil)
 var _ fs.FileInfo = (*remoteFileInfo)(nil)
+
+func TestWorkspaceUpdateMetaOwnerOnlyAndError(t *testing.T) {
+	setupMock(func(kind string, data []byte) ([]byte, error) {
+		if kind == KindWSUpdateMeta {
+			return json.Marshal(struct{}{})
+		}
+		return nil, fmt.Errorf("unexpected: %s", kind)
+	})
+	ws := NewRemoteWorkspace(testNodeID, "ws_1", "main", types.Meta{Name: "proj", Owner: "user-1"}, nil)
+	if err := ws.UpdateMeta(context.Background(), types.Meta{Owner: "user-2"}); err != nil {
+		t.Fatalf("UpdateMeta: %v", err)
+	}
+	if ws.Meta().Name != "proj" || ws.Meta().Owner != "user-2" {
+		t.Fatalf("meta=%+v", ws.Meta())
+	}
+
+	setupMock(func(kind string, data []byte) ([]byte, error) {
+		return nil, fmt.Errorf("backend down")
+	})
+	if err := ws.UpdateMeta(context.Background(), types.Meta{Name: "x"}); err == nil {
+		t.Fatal("expected roundTrip error")
+	}
+}

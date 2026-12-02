@@ -70,7 +70,14 @@ func (rw *remoteWorkspace) UpdateMeta(ctx context.Context, meta types.Meta) erro
 	if err != nil {
 		return fmt.Errorf("update meta: %w", err)
 	}
-	rw.meta = meta
+	// The server treats a missing field as "leave unchanged". Mirror that
+	// partial-update behavior locally so the cached Meta does not lose values.
+	if meta.Name != "" {
+		rw.meta.Name = meta.Name
+	}
+	if meta.Owner != "" {
+		rw.meta.Owner = meta.Owner
+	}
 	return nil
 }
 
