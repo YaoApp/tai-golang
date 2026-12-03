@@ -142,7 +142,7 @@ type HalfCloser interface {
 }
 ```
 
-`HalfCloser` is optionally implemented by streams to support closing the write side while keeping the read side open. When a `Create` writer's stream implements `HalfCloser`, `Close()` will half-close the write side and read the server's response to detect errors (e.g., permission denied, disk full).
+`HalfCloser` is implemented by the real `transport.LightStream`: `CloseWrite()` closes only the send side, keeps the receive side open, and is safe to call repeatedly. This is used by `Create`/`WriteArchive` to read the server's result/error after the body is sent.
 
 ## Workspace Interface
 
@@ -391,7 +391,9 @@ type WorkspaceFS interface {
 ### Streaming upload
 
 `Upload` creates one session per target file. All parts share the returned
-`upload_id`; parts may be uploaded concurrently. A second upload to the same
+`upload_id`; parts may be uploaded concurrently. Chunk data uses the **Heavy**
+channel (16 MiB exceeds the 1 MiB Heavy threshold); metadata operations use
+Light. A second upload to the same
 target returns `UPLOAD_IN_PROGRESS`; retry/resume uses `ResumeUpload`.
 
 ```go
@@ -653,7 +655,7 @@ Streams a tar.gz or zip archive to the Tai side, which extracts it into the targ
 
 When writing under `.skills/`, Tai automatically updates `.skills/manifest.json` with the SHA-256 hash of the archive.
 
-**Wire:** `write_archive` command. Request payload: `ArchiveRequest{workspace_id, branch, dir, format}`. Body is streamed over the Light stream.
+**Wire:** `write_archive` command. Request payload: `ArchiveRequest{workspace_id, branch, dir, format}`. Body is streamed over the Light stream, then the SDK half-closes the write side and reads `write_archive.result` (extraction errors and the archive hash are surfaced to the caller).
 
 **ArchiveRequest (wire type):**
 

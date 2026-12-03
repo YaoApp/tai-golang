@@ -98,24 +98,39 @@ func (s *remoteUploadSession) Chunk(ctx context.Context, index int, offset, size
 	if err != nil {
 		return err
 	}
-	firstFrame := &pb.Payload{Namespace: NamespaceWorkspace, Kind: KindUploadChunk, Data: data}
-	stream, err := transport.PkgOpenLightStream(ctx, s.nodeID, firstFrame)
+	conn, err := transport.PkgHeavyPick(s.nodeID)
 	if err != nil {
-		return fmt.Errorf("open upload chunk stream: %w", err)
+		return fmt.Errorf("pick heavy connection: %w", err)
 	}
-	defer stream.Close()
-	if _, err := io.CopyN(stream, r, size); err != nil {
+	firstFrame := &pb.Payload{Namespace: NamespaceWorkspace, Kind: KindUploadChunk, Data: data}
+	if err := writePayload(conn, firstFrame); err != nil {
+		transport.PkgHeavyRemove(conn)
+		return fmt.Errorf("write upload chunk header: %w", err)
+	}
+	if _, err := io.CopyN(conn, r, size); err != nil {
+		transport.PkgHeavyRemove(conn)
 		return fmt.Errorf("upload chunk copy: %w", err)
 	}
-	hc, ok := stream.(HalfCloser)
-	if !ok {
-		return fmt.Errorf("upload chunk: stream does not support half-close")
+	resp, err := readPayload(conn)
+	if err != nil {
+		transport.PkgHeavyRemove(conn)
+		return fmt.Errorf("read upload chunk response: %w", err)
 	}
-	if err := hc.CloseWrite(); err != nil {
-		return err
+	if resp.Kind == KindError {
+		transport.PkgHeavyReturn(conn)
+		var errResp ErrorResponse
+		_ = json.Unmarshal(resp.Data, &errResp)
+		if errResp.Code == "" {
+			errResp = ErrorResponse{Code: "UPLOAD_FAILED", Message: "unknown upload error"}
+		}
+		return &errResp
 	}
-	_, err = ReadResponse(stream, KindUploadChunk)
-	return err
+	if resp.Kind != KindUploadChunk+SuffixResult {
+		transport.PkgHeavyRemove(conn)
+		return fmt.Errorf("unexpected upload chunk response kind: %s", resp.Kind)
+	}
+	transport.PkgHeavyReturn(conn)
+	return nil
 }
 
 func (s *remoteUploadSession) Status(ctx context.Context) (*types.UploadStatus, error) {

@@ -299,14 +299,15 @@ func (lc *lightConn) openStreamH2(ctx context.Context) (*LightStream, error) {
 
 // LightStream is a bidirectional byte stream on a Light connection.
 type LightStream struct {
-	w       io.WriteCloser
-	r       io.ReadCloser
-	conn    *lightConn
-	closed  atomic.Bool
-	gotResp atomic.Bool
-	h2Pend  <-chan h2StreamResult
-	h2Once  sync.Once
-	h2Err   error
+	w           io.WriteCloser
+	r           io.ReadCloser
+	conn        *lightConn
+	closed      atomic.Bool
+	writeClosed atomic.Bool
+	gotResp     atomic.Bool
+	h2Pend      <-chan h2StreamResult
+	h2Once      sync.Once
+	h2Err       error
 }
 
 func (s *LightStream) resolveH2() error {
@@ -346,12 +347,24 @@ func (s *LightStream) Write(p []byte) (int, error) {
 	return s.w.Write(p)
 }
 
+// CloseWrite closes only the write side, leaving the read side open for the
+// response frame. It is safe to call more than once.
+func (s *LightStream) CloseWrite() error {
+	if s.writeClosed.Swap(true) {
+		return nil
+	}
+	return s.w.Close()
+}
+
 // Close drains the read side, closes write, and decrements active.
 func (s *LightStream) Close() error {
 	if !s.closed.CompareAndSwap(false, true) {
 		return nil
 	}
-	werr := s.w.Close()
+	var werr error
+	if !s.writeClosed.Swap(true) {
+		werr = s.w.Close()
+	}
 	if s.r != nil {
 		io.Copy(io.Discard, s.r)
 		s.r.Close()

@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -244,5 +245,34 @@ func TestNewLightStreamForTestWithProto(t *testing.T) {
 	}
 	if ls.conn.proto != "H3" {
 		t.Errorf("proto = %q, want H3", ls.conn.proto)
+	}
+}
+
+type closeCounter struct {
+	io.Writer
+	closes int
+}
+
+func (c *closeCounter) Close() error { c.closes++; return nil }
+
+func TestLightStreamCloseWriteKeepsReadOpen(t *testing.T) {
+	wc := &closeCounter{Writer: io.Discard}
+	ls := NewLightStreamForTest(io.NopCloser(bytes.NewReader([]byte("response"))), wc)
+	if err := ls.CloseWrite(); err != nil {
+		t.Fatal(err)
+	}
+	if err := ls.CloseWrite(); err != nil {
+		t.Fatalf("second CloseWrite: %v", err)
+	}
+	if wc.closes != 1 {
+		t.Fatalf("write closes=%d want 1", wc.closes)
+	}
+	buf := make([]byte, 8)
+	n, err := ls.Read(buf)
+	if err != nil || string(buf[:n]) != "response" {
+		t.Fatalf("read=%q err=%v", buf[:n], err)
+	}
+	if err := ls.Close(); err != nil {
+		t.Fatal(err)
 	}
 }

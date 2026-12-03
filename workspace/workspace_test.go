@@ -1501,8 +1501,31 @@ func TestWorkspaceUpdateMetaOwnerOnlyAndError(t *testing.T) {
 	}
 }
 
+// heavyChunkServer serves one upload.chunk request on a net.Pipe and returns
+// the client side as an idle Heavy connection for the mock pool.
+func heavyChunkServer(t *testing.T, mb *mockBackend, respKind string, respData []byte) {
+	t.Helper()
+	client, server := net.Pipe()
+	mb.mu.Lock()
+	mb.heavyConns = append(mb.heavyConns, client)
+	mb.mu.Unlock()
+	go func() {
+		defer server.Close()
+		frame, err := readPayload(server)
+		if err != nil || frame.Kind != KindUploadChunk {
+			return
+		}
+		var req UploadChunkRequest
+		if json.Unmarshal(frame.Data, &req) != nil {
+			return
+		}
+		_, _ = io.CopyN(io.Discard, server, req.Size)
+		_ = writePayload(server, &pb.Payload{Namespace: NamespaceWorkspace, Kind: respKind, Data: respData})
+	}()
+}
+
 func TestRemoteUploadLifecycle(t *testing.T) {
-	setupMock(func(kind string, data []byte) ([]byte, error) {
+	mb := setupMock(func(kind string, data []byte) ([]byte, error) {
 		switch kind {
 		case KindUploadBegin:
 			return json.Marshal(uploadBeginResponse{UploadID: "upl_1", ChunkSize: 4, Size: 8})
@@ -1525,6 +1548,7 @@ func TestRemoteUploadLifecycle(t *testing.T) {
 	if sess.ID() != "upl_1" || sess.ChunkSize() != 4 {
 		t.Fatalf("session=%s chunk=%d", sess.ID(), sess.ChunkSize())
 	}
+	heavyChunkServer(t, mb, KindUploadChunk+SuffixResult, []byte(`{"index":0}`))
 	if err := sess.Chunk(context.Background(), 0, 0, 4, bytes.NewReader([]byte("abcd"))); err != nil {
 		t.Fatal(err)
 	}
@@ -1664,5 +1688,101 @@ func TestRemoteUploadDecodeAndHalfCloseErrors(t *testing.T) {
 	}
 	if err := sess.Chunk(context.Background(), 0, 0, 4, bytes.NewReader([]byte("data"))); err == nil {
 		t.Fatal("expected close write error")
+	}
+}
+
+func heavyChunkPair(t *testing.T, mb *mockBackend) (net.Conn, net.Conn) {
+	t.Helper()
+	client, server := net.Pipe()
+	mb.mu.Lock()
+	mb.heavyConns = append(mb.heavyConns, client)
+	mb.mu.Unlock()
+	return client, server
+}
+
+func TestRemoteUploadHeavyChunkErrors(t *testing.T) {
+	setupMock(func(kind string, data []byte) ([]byte, error) {
+		if kind == KindUploadBegin {
+			return json.Marshal(uploadBeginResponse{UploadID: "u", ChunkSize: 4, Size: 4})
+		}
+		return json.Marshal(map[string]any{"index": 0})
+	})
+	ws := NewRemoteWorkspace(testNodeID, "ws_heavy_err", "main", types.Meta{}, nil)
+	sess, err := ws.Upload(context.Background(), "x", types.UploadOptions{Size: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// No Heavy connection available.
+	if err := sess.Chunk(context.Background(), 0, 0, 4, bytes.NewReader([]byte("data"))); err == nil {
+		t.Fatal("expected heavy pick error")
+	}
+
+	// Heavy header write fails because the peer is already closed.
+	mb := setupMock(func(kind string, data []byte) ([]byte, error) {
+		return json.Marshal(map[string]any{"index": 0})
+	})
+	_, server := heavyChunkPair(t, mb)
+	_ = server.Close()
+	if err := sess.Chunk(context.Background(), 0, 0, 4, bytes.NewReader([]byte("data"))); err == nil {
+		t.Fatal("expected heavy header write error")
+	}
+
+	// Body copy fails when the server closes after reading the header.
+	mb = setupMock(func(kind string, data []byte) ([]byte, error) {
+		return json.Marshal(map[string]any{"index": 0})
+	})
+	_, server = heavyChunkPair(t, mb)
+	go func() {
+		_, _ = readPayload(server)
+		_ = server.Close()
+	}()
+	if err := sess.Chunk(context.Background(), 0, 0, 4, bytes.NewReader([]byte("data"))); err == nil {
+		t.Fatal("expected heavy body copy error")
+	}
+
+	// Read response fails (server closes after consuming the body).
+	mb = setupMock(func(kind string, data []byte) ([]byte, error) {
+		return json.Marshal(map[string]any{"index": 0})
+	})
+	_, server = heavyChunkPair(t, mb)
+	go func() {
+		_, _ = readPayload(server)
+		_, _ = io.CopyN(io.Discard, server, 4)
+		_ = server.Close()
+	}()
+	if err := sess.Chunk(context.Background(), 0, 0, 4, bytes.NewReader([]byte("data"))); err == nil {
+		t.Fatal("expected heavy response read error")
+	}
+
+	// Server returns a protocol error frame.
+	mb = setupMock(func(kind string, data []byte) ([]byte, error) {
+		return json.Marshal(map[string]any{"index": 0})
+	})
+	_, srvErr := heavyChunkPair(t, mb)
+	go func() {
+		_, _ = readPayload(srvErr)
+		_, _ = io.CopyN(io.Discard, srvErr, 4)
+		errData, _ := json.Marshal(ErrorResponse{Code: "UPLOAD_CONFLICT", Message: "conflict"})
+		_ = writePayload(srvErr, &pb.Payload{Namespace: NamespaceWorkspace, Kind: KindError, Data: errData})
+		_ = srvErr.Close()
+	}()
+	if err := sess.Chunk(context.Background(), 0, 0, 4, bytes.NewReader([]byte("data"))); err == nil {
+		t.Fatal("expected heavy error response")
+	}
+
+	// Server returns an unexpected frame kind.
+	mb = setupMock(func(kind string, data []byte) ([]byte, error) {
+		return json.Marshal(map[string]any{"index": 0})
+	})
+	_, srvUnexpected := heavyChunkPair(t, mb)
+	go func() {
+		_, _ = readPayload(srvUnexpected)
+		_, _ = io.CopyN(io.Discard, srvUnexpected, 4)
+		_ = writePayload(srvUnexpected, &pb.Payload{Namespace: NamespaceWorkspace, Kind: "unexpected", Data: nil})
+		_ = srvUnexpected.Close()
+	}()
+	if err := sess.Chunk(context.Background(), 0, 0, 4, bytes.NewReader([]byte("data"))); err == nil {
+		t.Fatal("expected unexpected heavy response error")
 	}
 }
