@@ -374,6 +374,8 @@ Closes the workspace. Currently a no-op; reserved for future resource cleanup.
 type WorkspaceFS interface {
     fs.FS                                                  // Open(name) (fs.File, error)
     Create(name string) (io.WriteCloser, error)
+    Upload(ctx context.Context, name string, opts UploadOptions) (Uploader, error)
+    ResumeUpload(ctx context.Context, uploadID string) (Uploader, error)
     Remove(name string) error
     RemoveAll(name string) error
     Rename(oldname, newname string) error
@@ -385,6 +387,30 @@ type WorkspaceFS interface {
     ReadManifest(dir string) (map[string]string, error)    // read manifest.json hash map
 }
 ```
+
+### Streaming upload
+
+`Upload` creates one session per target file. All parts share the returned
+`upload_id`; parts may be uploaded concurrently. A second upload to the same
+target returns `UPLOAD_IN_PROGRESS`; retry/resume uses `ResumeUpload`.
+
+```go
+sess, err := ws.Upload(ctx, "assets/big.bin", types.UploadOptions{
+    Size:      32 << 30,
+    ChunkSize: 16 << 20,
+})
+for _, part := range parts { // may run concurrently
+    if err := sess.Chunk(ctx, part.Index, part.Offset, part.Size, part.Reader); err != nil {
+        return err
+    }
+}
+status, _ := sess.Status(ctx)
+result, err := sess.Complete(ctx, finalSHA256) // required
+```
+
+Defaults/limits: 16 MiB chunk (max), 32 GiB file, 48h TTL. Incomplete uploads
+are invisible through `Open`/`Stat`/`ReadDir`; the old target is unchanged until
+the atomic Complete.
 
 The `WorkspaceFS` interface embeds `fs.FS` (which defines `Open` only). The concrete implementation additionally satisfies `fs.StatFS` and `fs.ReadDirFS`, so `fs.Stat(ws, path)` and `fs.ReadDir(ws, path)` work on any `Workspace` or branch `FS()` value.
 

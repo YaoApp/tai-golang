@@ -4,12 +4,15 @@ import (
 	"context"
 	"io"
 	"io/fs"
+	"time"
 )
 
 // WorkspaceFS extends fs.FS with write operations, Watch, and archive utilities.
 type WorkspaceFS interface {
-	fs.FS                                               // Open / Stat / ReadDir
-	Create(name string) (io.WriteCloser, error)         // create or overwrite a file
+	fs.FS                                       // Open / Stat / ReadDir
+	Create(name string) (io.WriteCloser, error) // create or overwrite a file
+	Upload(ctx context.Context, name string, opts UploadOptions) (Uploader, error)
+	ResumeUpload(ctx context.Context, uploadID string) (Uploader, error)
 	Remove(name string) error                           // delete a file
 	RemoveAll(name string) error                        // recursive delete
 	Rename(oldname, newname string) error               // rename / move
@@ -41,6 +44,52 @@ const (
 type WatchEvent struct {
 	Type WatchEventType
 	Path string
+}
+
+// UploadOptions configures one file upload session.
+type UploadOptions struct {
+	Size       int64
+	ChunkSize  int64
+	ChunkCount int
+	Overwrite  bool
+}
+
+// UploadChunkStatus describes one staged chunk.
+type UploadChunkStatus struct {
+	Index    int    `json:"index"`
+	Offset   int64  `json:"offset"`
+	Size     int64  `json:"size"`
+	SHA256   string `json:"sha256,omitempty"`
+	Received bool   `json:"received"`
+}
+
+// UploadStatus is the resumable state of an upload.
+type UploadStatus struct {
+	UploadID  string              `json:"upload_id"`
+	Path      string              `json:"path"`
+	Size      int64               `json:"size"`
+	ChunkSize int64               `json:"chunk_size"`
+	Chunks    []UploadChunkStatus `json:"chunks"`
+	Missing   []int               `json:"missing,omitempty"`
+	ExpiresAt time.Time           `json:"expires_at"`
+}
+
+// UploadResult is the result of a completed upload.
+type UploadResult struct {
+	Path    string    `json:"path"`
+	Size    int64     `json:"size"`
+	SHA256  string    `json:"sha256"`
+	ModTime time.Time `json:"mod_time"`
+}
+
+// Uploader is one active file upload session. All chunks share one ID.
+type Uploader interface {
+	ID() string
+	ChunkSize() int64
+	Chunk(ctx context.Context, index int, offset, size int64, r io.Reader) error
+	Status(ctx context.Context) (*UploadStatus, error)
+	Complete(ctx context.Context, expectedSHA256 string) (*UploadResult, error)
+	Abort(ctx context.Context) error
 }
 
 // Workspace is the top-level workspace object. It embeds WorkspaceFS for

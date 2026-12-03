@@ -137,6 +137,15 @@ const (
 	KindReadManifest = "read_manifest"
 )
 
+// Streaming upload (5)
+const (
+	KindUploadBegin    = "upload.begin"
+	KindUploadChunk    = "upload.chunk"
+	KindUploadStatus   = "upload.status"
+	KindUploadComplete = "upload.complete"
+	KindUploadAbort    = "upload.abort"
+)
+
 // Long-lived (1)
 const (
 	KindWatch = "watch"
@@ -187,6 +196,42 @@ type WSCreateRequest struct {
 type WSRequest struct {
 	WorkspaceID string      `json:"workspace_id,omitempty"`
 	Meta        *types.Meta `json:"meta,omitempty"`
+}
+
+// UploadBeginRequest starts an upload session.
+type UploadBeginRequest struct {
+	WorkspaceID string `json:"workspace_id"`
+	Branch      string `json:"branch"`
+	Path        string `json:"path"`
+	Size        int64  `json:"size"`
+	ChunkSize   int64  `json:"chunk_size,omitempty"`
+	ChunkCount  int    `json:"chunk_count,omitempty"`
+	Overwrite   bool   `json:"overwrite,omitempty"`
+}
+
+// UploadSessionRequest addresses an upload session.
+type UploadSessionRequest struct {
+	WorkspaceID string `json:"workspace_id"`
+	Branch      string `json:"branch"`
+	UploadID    string `json:"upload_id"`
+}
+
+// UploadChunkRequest identifies the raw chunk carried by the stream.
+type UploadChunkRequest struct {
+	WorkspaceID string `json:"workspace_id"`
+	Branch      string `json:"branch"`
+	UploadID    string `json:"upload_id"`
+	Index       int    `json:"index"`
+	Offset      int64  `json:"offset"`
+	Size        int64  `json:"size"`
+}
+
+// UploadCompleteRequest finalizes an upload.
+type UploadCompleteRequest struct {
+	WorkspaceID string `json:"workspace_id"`
+	Branch      string `json:"branch"`
+	UploadID    string `json:"upload_id"`
+	SHA256      string `json:"sha256"`
 }
 
 // WSCommitRequest is the request for ws.get_commit.

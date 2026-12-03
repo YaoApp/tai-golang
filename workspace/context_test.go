@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"io/fs"
@@ -263,6 +264,14 @@ func (m *mockWorkspaceFS) WriteArchive(dir string, r io.Reader) error {
 
 // ReadManifest returns the recorded manifest for dir, or an error when the
 // test asked for a failure or the directory has no manifest yet.
+func (m *mockWorkspaceFS) Upload(context.Context, string, types.UploadOptions) (types.Uploader, error) {
+	return nil, fmt.Errorf("not implemented")
+}
+
+func (m *mockWorkspaceFS) ResumeUpload(context.Context, string) (types.Uploader, error) {
+	return nil, fmt.Errorf("not implemented")
+}
+
 func (m *mockWorkspaceFS) ReadManifest(dir string) (map[string]string, error) {
 	if m.failReadManifest {
 		return nil, fmt.Errorf("read manifest failed")

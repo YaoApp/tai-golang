@@ -26,6 +26,7 @@ type mockBackend struct {
 	rawHandler    func(kind string, data []byte) ([]byte, error)
 	streams       []*mockStream
 	heavyErr      error
+	halfCloseErr  error
 	heavyConns    []net.Conn
 	heavyReturned []net.Conn
 }
@@ -39,7 +40,7 @@ func (m *mockBackend) OpenLightStream(_ context.Context, _ string, firstFrame *p
 	if rh != nil {
 		raw, err := rh(firstFrame.Kind, firstFrame.Data)
 		if err == nil && raw != nil {
-			ms := &mockStream{Reader: bytes.NewReader(raw), buf: &bytes.Buffer{}}
+			ms := &mockStream{Reader: bytes.NewReader(raw), buf: &bytes.Buffer{}, halfCloseErr: m.halfCloseErr}
 			m.mu.Lock()
 			m.streams = append(m.streams, ms)
 			m.mu.Unlock()
@@ -69,7 +70,7 @@ func (m *mockBackend) OpenLightStream(_ context.Context, _ string, firstFrame *p
 	buf.Write(header)
 	buf.Write(respBytes)
 
-	ms := &mockStream{Reader: bytes.NewReader(buf.Bytes()), buf: &bytes.Buffer{}}
+	ms := &mockStream{Reader: bytes.NewReader(buf.Bytes()), buf: &bytes.Buffer{}, halfCloseErr: m.halfCloseErr}
 	m.mu.Lock()
 	m.streams = append(m.streams, ms)
 	m.mu.Unlock()
@@ -1497,5 +1498,171 @@ func TestWorkspaceUpdateMetaOwnerOnlyAndError(t *testing.T) {
 	})
 	if err := ws.UpdateMeta(context.Background(), types.Meta{Name: "x"}); err == nil {
 		t.Fatal("expected roundTrip error")
+	}
+}
+
+func TestRemoteUploadLifecycle(t *testing.T) {
+	setupMock(func(kind string, data []byte) ([]byte, error) {
+		switch kind {
+		case KindUploadBegin:
+			return json.Marshal(uploadBeginResponse{UploadID: "upl_1", ChunkSize: 4, Size: 8})
+		case KindUploadChunk:
+			return json.Marshal(map[string]any{"index": 0, "received": true})
+		case KindUploadStatus:
+			return json.Marshal(types.UploadStatus{UploadID: "upl_1", ChunkSize: 4, Size: 8, Chunks: []types.UploadChunkStatus{{Index: 0}, {Index: 1}}})
+		case KindUploadComplete:
+			return json.Marshal(types.UploadResult{Path: "big.bin", Size: 8, SHA256: "ok"})
+		case KindUploadAbort:
+			return json.Marshal(map[string]any{"upload_id": "upl_1"})
+		}
+		return nil, fmt.Errorf("unexpected kind %s", kind)
+	})
+	ws := NewRemoteWorkspace(testNodeID, "ws_upload", "main", types.Meta{Name: "proj"}, nil)
+	sess, err := ws.Upload(context.Background(), "big.bin", types.UploadOptions{Size: 8, ChunkSize: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sess.ID() != "upl_1" || sess.ChunkSize() != 4 {
+		t.Fatalf("session=%s chunk=%d", sess.ID(), sess.ChunkSize())
+	}
+	if err := sess.Chunk(context.Background(), 0, 0, 4, bytes.NewReader([]byte("abcd"))); err != nil {
+		t.Fatal(err)
+	}
+	status, err := sess.Status(context.Background())
+	if err != nil || status.UploadID != "upl_1" || len(status.Chunks) != 2 {
+		t.Fatalf("status=%+v err=%v", status, err)
+	}
+	result, err := sess.Complete(context.Background(), "ok")
+	if err != nil || result.Size != 8 {
+		t.Fatalf("result=%+v err=%v", result, err)
+	}
+	if err := sess.Abort(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	resumed, err := ws.ResumeUpload(context.Background(), "upl_1")
+	if err != nil || resumed.ID() != "upl_1" {
+		t.Fatalf("resumed=%v err=%v", resumed, err)
+	}
+}
+
+func TestRemoteUploadErrors(t *testing.T) {
+	setupMock(func(kind string, data []byte) ([]byte, error) {
+		return nil, fmt.Errorf("backend error")
+	})
+	ws := NewRemoteWorkspace(testNodeID, "ws_upload_err", "main", types.Meta{}, nil)
+	if _, err := ws.Upload(context.Background(), "x", types.UploadOptions{Size: 4}); err == nil {
+		t.Fatal("expected begin error")
+	}
+	if _, err := ws.ResumeUpload(context.Background(), "bad"); err == nil {
+		t.Fatal("expected resume error")
+	}
+
+	setupMock(func(kind string, data []byte) ([]byte, error) {
+		if kind == KindUploadBegin {
+			return json.Marshal(uploadBeginResponse{UploadID: "u", ChunkSize: 4, Size: 4})
+		}
+		if kind == KindUploadChunk {
+			return json.Marshal(map[string]any{"index": 0})
+		}
+		return nil, fmt.Errorf("backend error")
+	})
+	sess, err := ws.Upload(context.Background(), "x", types.UploadOptions{Size: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sess.Chunk(context.Background(), 0, 0, 4, nil); err == nil {
+		t.Fatal("expected nil reader error")
+	}
+	if err := sess.Chunk(context.Background(), 0, 0, 5, bytes.NewReader([]byte("abc"))); err == nil {
+		t.Fatal("expected short chunk error")
+	}
+	if _, err := sess.Status(context.Background()); err == nil {
+		t.Fatal("expected status error")
+	}
+	if _, err := sess.Complete(context.Background(), "h"); err == nil {
+		t.Fatal("expected complete error")
+	}
+	if err := sess.Abort(context.Background()); err == nil {
+		t.Fatal("expected abort error")
+	}
+}
+
+func TestRemoteUploadDecodeAndStreamErrors(t *testing.T) {
+	setupMock(func(kind string, data []byte) ([]byte, error) {
+		return []byte("not-json"), nil
+	})
+	ws := NewRemoteWorkspace(testNodeID, "ws_decode", "main", types.Meta{}, nil)
+	if _, err := ws.Upload(context.Background(), "x", types.UploadOptions{Size: 4}); err == nil {
+		t.Fatal("expected begin decode error")
+	}
+	if _, err := ws.ResumeUpload(context.Background(), "id"); err == nil {
+		t.Fatal("expected resume decode error")
+	}
+
+	setupMock(func(kind string, data []byte) ([]byte, error) {
+		if kind == KindUploadBegin {
+			return json.Marshal(uploadBeginResponse{UploadID: "u", ChunkSize: 4, Size: 4})
+		}
+		return nil, fmt.Errorf("backend error")
+	})
+	sess, err := ws.Upload(context.Background(), "x", types.UploadOptions{Size: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sess.Chunk(context.Background(), 0, 0, 4, bytes.NewReader(nil)); err == nil {
+		t.Fatal("expected chunk copy error")
+	}
+	if _, err := sess.Status(context.Background()); err == nil {
+		t.Fatal("expected status decode/backend error")
+	}
+	if _, err := sess.Complete(context.Background(), "sha"); err == nil {
+		t.Fatal("expected complete error")
+	}
+	if err := sess.Abort(context.Background()); err == nil {
+		t.Fatal("expected abort error")
+	}
+
+	// Opening the chunk stream fails when no backend handler is configured.
+	setupMock(nil)
+	if err := sess.Chunk(context.Background(), 0, 0, 4, bytes.NewReader([]byte("data"))); err == nil {
+		t.Fatal("expected open stream error")
+	}
+}
+
+func TestRemoteUploadDecodeAndHalfCloseErrors(t *testing.T) {
+	setupMock(func(kind string, data []byte) ([]byte, error) {
+		if kind == KindUploadBegin {
+			return json.Marshal(uploadBeginResponse{UploadID: "u", ChunkSize: 4, Size: 4})
+		}
+		if kind == KindUploadChunk {
+			return json.Marshal(map[string]any{"index": 0})
+		}
+		return []byte("not-json"), nil
+	})
+	ws := NewRemoteWorkspace(testNodeID, "ws_decode2", "main", types.Meta{}, nil)
+	sess, err := ws.Upload(context.Background(), "x", types.UploadOptions{Size: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sess.Status(context.Background()); err == nil {
+		t.Fatal("expected status decode error")
+	}
+	if _, err := sess.Complete(context.Background(), "sha"); err == nil {
+		t.Fatal("expected complete decode error")
+	}
+
+	mb := setupMock(func(kind string, data []byte) ([]byte, error) {
+		if kind == KindUploadBegin {
+			return json.Marshal(uploadBeginResponse{UploadID: "u", ChunkSize: 4, Size: 4})
+		}
+		return json.Marshal(map[string]any{"index": 0})
+	})
+	mb.halfCloseErr = fmt.Errorf("half close failed")
+	sess, err = ws.Upload(context.Background(), "x", types.UploadOptions{Size: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sess.Chunk(context.Background(), 0, 0, 4, bytes.NewReader([]byte("data"))); err == nil {
+		t.Fatal("expected close write error")
 	}
 }
