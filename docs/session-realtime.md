@@ -59,6 +59,28 @@ if err != nil {
 carries the audio and motion channel IDs. It has a 30-second deadline; a node that
 never answers returns a timeout error.
 
+### Reading realtime.started details
+
+`StartRealtime` consumes the `realtime.started` action internally. Read the
+successful payload through the optional `session.RealtimeStartedReporter`
+interface:
+
+```go
+reporter, ok := sess.(session.RealtimeStartedReporter)
+if ok {
+    started, ok := reporter.LastRealtimeStarted()
+    if ok {
+        // started.Capabilities is raw JSON
+        // started.AudioChannelID / started.MotionChannelID
+    }
+}
+```
+
+The value is available only while realtime is active. It is cleared by
+`StopRealtime`, server-side `realtime.stopped`/`realtime.error`, and `Close`.
+`LastRealtimeStarted` returns a deep copy and is safe for concurrent readers.
+`MotionChannelID` is 0 when motion is disabled.
+
 ### The single-reader constraint
 
 `StartRealtime` reads the control stream internally while it waits for

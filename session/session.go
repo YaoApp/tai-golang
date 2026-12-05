@@ -70,6 +70,9 @@ type Session struct {
 	renderCancel    context.CancelFunc
 	realtimeReady   chan struct{} // closed once StartRealtime completed
 
+	// lastRealtimeStarted is the most recent successful realtime.started.
+	lastRealtimeStarted *types.RealtimeStartedData
+
 	// identity is the caller identity carried by the first frame of the
 	// session streams. It is optional: nil means the session has no user
 	// (system task / unattended node). The value is fixed at construction.
@@ -246,11 +249,7 @@ func (s *Session) StartRealtime(req *types.RealtimeRequest) error {
 		break
 	}
 
-	var started struct {
-		Capabilities    json.RawMessage `json:"capabilities"`
-		AudioChannelID  uint32          `json:"audio_channel_id"`
-		MotionChannelID uint32          `json:"motion_channel_id"`
-	}
+	var started types.RealtimeStartedData
 	if err := json.Unmarshal(msg.Data, &started); err != nil {
 		return fmt.Errorf("parse realtime.started: %w", err)
 	}
@@ -349,6 +348,7 @@ func (s *Session) StartRealtime(req *types.RealtimeRequest) error {
 	}
 
 	s.mu.Lock()
+	s.lastRealtimeStarted = cloneRealtimeStarted(&started)
 	if s.realtimeReady != nil {
 		close(s.realtimeReady)
 		s.realtimeReady = nil
@@ -405,6 +405,7 @@ func (s *Session) StopRealtime() error {
 	s.audioChannelID = 0
 	s.audioOut = nil
 	s.audioSeq.Store(0)
+	s.clearRealtimeStartedLocked()
 
 	dgCancelFn := s.dgCancel
 	s.dgCancel = nil
@@ -469,6 +470,7 @@ func (s *Session) cleanupRealtimeLocal() {
 	s.audioChannelID = 0
 	s.audioOut = nil
 	s.audioSeq.Store(0)
+	s.clearRealtimeStartedLocked()
 
 	dgCancelFn := s.dgCancel
 	s.dgCancel = nil
@@ -742,6 +744,7 @@ func (s *Session) Close(ctx context.Context) error {
 	s.audioChannelID = 0
 	s.audioOut = nil
 	s.audioSeq.Store(0)
+	s.clearRealtimeStartedLocked()
 
 	// Cancel datagram loop + motion/render goroutines if active.
 	dgCancelFn := s.dgCancel
@@ -904,7 +907,7 @@ func (s *Session) readCtrlLoop() {
 			// Server-initiated stop: clean SDK realtime state so that
 			// a subsequent StartRealtime succeeds. The server already
 			// tore down its side; we only clean local resources here.
-			if msg.Kind == "realtime.stopped" {
+			if msg.Kind == "realtime.stopped" || msg.Kind == "realtime.error" {
 				s.cleanupRealtimeLocal()
 			}
 		case <-s.done:
@@ -1008,6 +1011,7 @@ func (s *Session) markClosed() {
 	s.doneOnce.Do(func() { close(s.done) })
 	s.mu.Lock()
 	s.closed = true
+	s.clearRealtimeStartedLocked()
 	s.status.Store(types.SessionClosed)
 	s.mu.Unlock()
 }

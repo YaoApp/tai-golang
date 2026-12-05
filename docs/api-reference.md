@@ -152,6 +152,7 @@ See [LLM Providers](llm-providers.md#changing-models-at-runtime).
 | `WaitRealtime(ctx)` | Wait for realtime setup |
 | `UpdateRealtime(opts)` | Change voice/modality |
 | `StopRealtime()` | Leave realtime mode |
+| `LastRealtimeStarted()` | Last successful realtime.started payload (optional `RealtimeStartedReporter`) |
 | `AudioAppend(data)` | Append PCM audio |
 | `AudioCommit()` | Commit buffered audio (manual VAD) |
 | `AudioClear()` | Clear buffered audio |

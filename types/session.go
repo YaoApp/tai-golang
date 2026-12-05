@@ -189,6 +189,14 @@ type RealtimeRequest struct {
 	Video     *VideoConfig  `json:"video,omitempty"`
 }
 
+// RealtimeStartedData is the payload Tai sends in realtime.started.
+// Capabilities is kept as raw JSON because its shape is provider-specific.
+type RealtimeStartedData struct {
+	Capabilities    json.RawMessage `json:"capabilities"`
+	AudioChannelID  uint32          `json:"audio_channel_id"`
+	MotionChannelID uint32          `json:"motion_channel_id,omitempty"` // 0 when motion is disabled
+}
+
 // RealtimeUpdateOptions are runtime configuration changes for a running Realtime session.
 // nil fields mean "no change". Providers cannot be changed at runtime (requires Stop + Start).
 type RealtimeUpdateOptions struct {
